@@ -52,6 +52,9 @@
       cursor: pointer;
     }
     .chip:hover { border-color: var(--accent); }
+    .chip.aihot { border-color: #6366f1; background: rgba(99, 102, 241, 0.12); }
+    .chip.aihot:hover { border-color: #818cf8; }
+    .section-label { margin-top: 4px; }
     .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
     button {
       border: none;
@@ -111,7 +114,19 @@
     <label for="userId">user_id</label>
     <input id="userId" type="text" value="u1" />
 
-    <label>快捷消息（来自 Skills）</label>
+    <label class="section-label">AI HOT 快捷（aihot Skill）</label>
+    <div class="chips" id="aihotPresets"></div>
+    <div class="row">
+      <div>
+        <label for="dailyDate">指定日期日报（YYYY-MM-DD）</label>
+        <input id="dailyDate" type="date" />
+      </div>
+      <div style="display:flex;align-items:flex-end;padding-bottom:12px">
+        <button class="ghost" type="button" id="btnDailyDate" style="width:100%">查该日日报</button>
+      </div>
+    </div>
+
+    <label class="section-label">其它 Skill（点击填入 message）</label>
     <div class="chips" id="skillChips"></div>
 
     <label for="message">message</label>
@@ -144,6 +159,64 @@
   <script>
     const $ = (id) => document.getElementById(id);
     const storageKey = "widget_agent_test";
+
+    const AIHOT_PRESETS = [
+      {
+        label: "24h 精选",
+        hint: "过去 24 小时 · ai_hot_daily.py",
+        message:
+          "请使用 aihot Skill：查询过去 24 小时 AI 圈精选大新闻。先 load_skill_context(\"aihot\")，再 run_skill_script(\"aihot\", \"ai_hot_daily.py\")，将脚本输出的 Markdown 整理为 Widget 简报，勿编造。",
+      },
+      {
+        label: "1h 速报",
+        hint: "最近 1 小时 · ai_hot_hourly.py",
+        message:
+          "请使用 aihot Skill：生成最近 1 小时 AI 速报。先 load_skill_context(\"aihot\")，再 run_skill_script(\"aihot\", \"ai_hot_hourly.py\")，将脚本输出整理为简短 Widget 内容，勿编造。",
+      },
+      {
+        label: "今日日报",
+        hint: "GET /api/public/daily",
+        message:
+          "请使用 aihot Skill：拉取今日（或最新可用）AI 日报。先 load_skill_context(\"aihot\")，再 http_request(url=\"https://aihot.virxact.com/api/public/daily\")，按 SKILL 日报版块格式整理为 Markdown，勿编造。",
+      },
+    ];
+
+    function todayIsoDate() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function messageForDailyDate(dateStr) {
+      return (
+        `请使用 aihot Skill：拉取 ${dateStr} 的 AI 日报。先 load_skill_context("aihot")，再 ` +
+        `http_request(url="https://aihot.virxact.com/api/public/daily/${dateStr}")，` +
+        `按 SKILL 日报格式整理为 Markdown；若 404 说明该日尚未生成，勿编造。`
+      );
+    }
+
+    function setMessage(text) {
+      $("message").value = text;
+      $("message").focus();
+    }
+
+    function initAihotPresets() {
+      const box = $("aihotPresets");
+      box.innerHTML = "";
+      AIHOT_PRESETS.forEach((p) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip aihot";
+        b.textContent = p.label;
+        b.title = p.hint;
+        b.onclick = () => setMessage(p.message);
+        box.appendChild(b);
+      });
+      const d = $("dailyDate");
+      if (!d.value) d.value = todayIsoDate();
+    }
 
     function apiBase() {
       const v = $("baseUrl").value.trim();
@@ -183,13 +256,14 @@
         const skills = await res.json();
         chips.innerHTML = "";
         skills.forEach((s) => {
+          if (s.name === "aihot") return;
           const b = document.createElement("button");
           b.type = "button";
           b.className = "chip";
           b.textContent = s.name;
           b.title = s.description;
           b.onclick = () => {
-            $("message").value = `请使用 Skill「${s.name}」：${s.description}`;
+            setMessage(`请使用 Skill「${s.name}」：${s.description}`);
           };
           chips.appendChild(b);
         });
@@ -347,11 +421,22 @@
     };
 
     $("btnSkills").onclick = () => { savePrefs(); loadSkills(); };
+    $("btnDailyDate").onclick = () => {
+      const dateStr = $("dailyDate").value;
+      if (!dateStr) {
+        $("errorLine").hidden = false;
+        $("errorLine").textContent = "请先选择日期";
+        return;
+      }
+      $("errorLine").hidden = true;
+      setMessage(messageForDailyDate(dateStr));
+    };
     ["apiKey", "userId", "baseUrl"].forEach((id) => {
       $(id).addEventListener("change", savePrefs);
     });
 
     loadPrefs();
+    initAihotPresets();
     loadSkills();
   </script>
 </body>

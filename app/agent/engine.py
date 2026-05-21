@@ -76,19 +76,28 @@ class AgentEngine:
 
     def _build_initial_messages(self, message: str) -> list:
         system_parts: list[str] = [
-            "你是桌面任务助手。你可以通过读取 Skill 知识库和执行脚本来完成任务。",
+            "你是桌面任务助手。通过 Skill 知识库与下列工具完成任务。",
+            "",
+            "## 可用工具：",
+            "- load_skill_context(skill_name)：加载 SKILL.md 操作说明",
+            "- http_request(url)：GET 公开 API，替代 Skill 中的 curl（host 白名单，已带 UA）",
+            "- run_skill_script(skill_name, script)：执行 Skill 下 scripts/*.py",
+            "- get_user_profile(fields)：读取用户配置",
             "",
             "## 可用 Skills：",
         ]
         for s in SkillRegistry.all():
-            system_parts.append(f"- {s.name}: {s.description}")
+            scripts = "（含脚本）" if SkillRegistry.has_scripts(s.name) else ""
+            system_parts.append(f"- {s.name}{scripts}: {s.description}")
         system_parts.extend(
             [
                 "",
                 "## 约束：",
                 "- 凡需要实时数据或用户私有数据的任务，必须先调用工具获取，禁止凭记忆或猜测回答",
-                "- 不要编造 Skill 或脚本不存在的内容",
-                "- 如果用户请求需要某个 Skill 但你不确定，先 load_skill_context 确认",
+                "- 不要编造 Skill、URL 或脚本不存在的内容",
+                "- 若 Skill 写明 curl，改用 http_request(完整 URL)；JSON 由你解析（无需 jq 命令）",
+                "- 若 Skill 提供 scripts/，可 run_skill_script 或按 SKILL 选用 http_request",
+                "- 不确定时先 load_skill_context",
                 "- 终局请只输出一行 JSON：{\"title\":\"标题\",\"content\":\"Markdown 正文\"}，不要其它说明",
             ]
         )

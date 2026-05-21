@@ -26,7 +26,7 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 启动服务后打开：**http://127.0.0.1:8000/test**
 
-测试页已默认 `local-dev-key`（与 `.env` 中 `API_KEY` 一致），直接点「发送」即可。
+测试页已默认 `local-dev-key`（与 `.env` 中 `API_KEY` 一致）。**AI HOT 快捷**：24h 精选、1h 速报、今日日报、指定日期日报；点按钮会填入带 `run_skill_script` / `http_request` 提示的 message，再点「发送」即可。
 
 ### 调用示例（curl）
 
@@ -45,7 +45,7 @@ curl -s http://127.0.0.1:8000/api/v1/agent/chat \
 | 概念 | 说明 |
 |------|------|
 | **Skill** | `skills/*/SKILL.md` 知识包，启动时 `SkillRegistry.scan()` |
-| **Tool** | `load_skill_context` / `run_skill_script` / `get_user_profile` |
+| **Tool** | `load_skill_context` / `http_request` / `run_skill_script` / `get_user_profile` |
 | **Agent** | `create_react_agent` + `AgentAnswer` 结构化终局输出 |
 | **Trace** | 统一经 `RequestTrace.emit`，写入 `debug_trace` 与日志 |
 
@@ -54,21 +54,22 @@ curl -s http://127.0.0.1:8000/api/v1/agent/chat \
 ```
 widget-agent-server/
 ├── app/                 # FastAPI + Agent 引擎
-├── skills/              # Skill 目录（ai-news、daily-quote 等）
+├── skills/              # Skill 目录（aihot、daily-quote 等）
 ├── data/                # SQLite（自动创建）
 ├── requirements.txt
 └── .env.example
 ```
 
-## 环境变量（本地）
+## 环境变量
 
-| 变量 | 作用 |
-|------|------|
-| `API_KEY` | 访问本后端的 `X-API-Key` |
-| `LLM_MODE` | 固定 `ollama` |
-| `OLLAMA_MODEL` | 本机已拉取的模型名，如 `qwen3:4b` |
+见 `.env.example`：**通用** + **本地（Ollama）** + **云端（OpenAI 兼容）** 三段；`cp .env.example .env` 后 LLM 只保留其中一段生效。
 
-上云 DeepSeek 时再改 `LLM_MODE=openai` 并配置 `OPENAI_API_KEY`（不必写进日常 `.env`）。
+| 场景 | `LLM_MODE` | 必填 |
+|------|------------|------|
+| 本地 | `ollama` | `OLLAMA_MODEL`（如 `qwen3:4b`） |
+| 云端 | `openai` | `OPENAI_API_KEY` |
+
+通用：`API_KEY`（`X-API-Key`）。
 
 ## 下一步（方案 Week 2）
 
