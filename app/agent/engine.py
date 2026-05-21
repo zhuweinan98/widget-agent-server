@@ -98,7 +98,9 @@ class AgentEngine:
                 "- 若 Skill 写明 curl，改用 http_request(完整 URL)；JSON 由你解析（无需 jq 命令）",
                 "- 若 Skill 提供 scripts/，可 run_skill_script 或按 SKILL 选用 http_request",
                 "- 不确定时先 load_skill_context",
-                "- 终局请只输出一行 JSON：{\"title\":\"标题\",\"content\":\"Markdown 正文\"}，不要其它说明",
+                "- 终局有且仅有一行 JSON：{\"title\":\"标题\",\"content\":\"Markdown 正文\"}",
+                "- 禁止终局前输出任何说明（如「数据拿到了」「我来整理」）；禁止在 JSON 外再写 Markdown",
+                "- content 为 Widget 简报：3～8 条要点即可，不要逐条展开几十条",
             ]
         )
 

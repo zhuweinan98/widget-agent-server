@@ -50,25 +50,67 @@ def _last_ai_text(messages: list) -> str:
 
 
 def _try_json_answer(text: str) -> AgentAnswer | None:
+    seen: set[str] = set()
+    for candidate in _json_candidates(text):
+        if candidate in seen:
+            continue
+        seen.add(candidate)
+        try:
+            data = json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict) and "title" in data and "content" in data:
+            return AgentAnswer(
+                title=str(data["title"]),
+                content=str(data["content"]),
+            )
+    return None
+
+
+def _json_candidates(text: str) -> list[str]:
     raw = text.strip()
-    if raw.startswith("```"):
-        raw = re.sub(r"^```(?:json)?\s*", "", raw)
-        raw = re.sub(r"\s*```$", "", raw)
-    if not raw.startswith("{"):
-        return None
-    try:
-        data = json.loads(raw)
-    except json.JSONDecodeError:
-        return None
-    if isinstance(data, dict) and "title" in data and "content" in data:
-        return AgentAnswer(title=str(data["title"]), content=str(data["content"]))
+    out: list[str] = []
+
+    for m in re.finditer(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", raw):
+        out.append(m.group(1).strip())
+
+    if raw.startswith("{"):
+        out.append(raw)
+
+    starts = [i for i, c in enumerate(raw) if c == "{"]
+    for start in reversed(starts):
+        block = _brace_block(raw, start)
+        if block:
+            out.append(block)
+
+    return out
+
+
+def _brace_block(text: str, start: int) -> str | None:
+    depth = 0
+    for j in range(start, len(text)):
+        ch = text[j]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start : j + 1]
     return None
 
 
 def _plain_text_answer(text: str) -> AgentAnswer:
-    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    """兜底：去掉末尾 JSON 块，避免整段当 content。"""
+    stripped = text.strip()
+    last_json = None
+    for candidate in reversed(_json_candidates(stripped)):
+        last_json = candidate
+        break
+    if last_json and stripped.endswith(last_json):
+        stripped = stripped[: -len(last_json)].strip()
+    lines = [ln.strip() for ln in stripped.splitlines() if ln.strip()]
     if not lines:
-        return AgentAnswer(title="回复", content=text)
+        return AgentAnswer(title="回复", content=stripped or text)
     title = lines[0][:80]
-    content = text if len(lines) > 1 else lines[0]
+    content = stripped if len(lines) > 1 else lines[0]
     return AgentAnswer(title=title, content=content)

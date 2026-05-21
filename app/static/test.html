@@ -78,7 +78,37 @@
     .status { font-size: 0.8rem; padding: 4px 10px; border-radius: 6px; display: inline-block; }
     .status.ok { background: rgba(34,197,94,.15); color: var(--ok); }
     .status.error { background: rgba(239,68,68,.15); color: var(--err); }
-    .content { white-space: pre-wrap; font-size: 0.9rem; }
+    .content { font-size: 0.9rem; line-height: 1.6; }
+    .content :first-child { margin-top: 0; }
+    .content :last-child { margin-bottom: 0; }
+    .content p { margin: 0.5em 0; }
+    .content h1, .content h2, .content h3 { margin: 0.75em 0 0.35em; font-size: 1rem; font-weight: 600; }
+    .content h1 { font-size: 1.1rem; }
+    .content ul, .content ol { margin: 0.4em 0; padding-left: 1.35em; }
+    .content li { margin: 0.2em 0; }
+    .content a { color: #93c5fd; }
+    .content code {
+      font-family: ui-monospace, monospace;
+      font-size: 0.85em;
+      background: rgba(0,0,0,.25);
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+    .content pre {
+      background: rgba(0,0,0,.3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      overflow: auto;
+      font-size: 0.8rem;
+    }
+    .content pre code { background: none; padding: 0; }
+    .content blockquote {
+      margin: 0.5em 0;
+      padding-left: 12px;
+      border-left: 3px solid var(--border);
+      color: var(--muted);
+    }
     .trace {
       font-family: ui-monospace, monospace;
       font-size: 0.72rem;
@@ -156,6 +186,8 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" crossorigin="anonymous"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const storageKey = "widget_agent_test";
@@ -165,13 +197,13 @@
         label: "24h 精选",
         hint: "过去 24 小时 · ai_hot_daily.py",
         message:
-          "请使用 aihot Skill：查询过去 24 小时 AI 圈精选大新闻。先 load_skill_context(\"aihot\")，再 run_skill_script(\"aihot\", \"ai_hot_daily.py\")，将脚本输出的 Markdown 整理为 Widget 简报，勿编造。",
+          "请使用 aihot Skill：查询过去 24 小时 AI 圈精选大新闻。先 load_skill_context(\"aihot\")，再 run_skill_script(\"aihot\", \"ai_hot_daily.py\")。终局有且仅有一行 JSON（title+content），content 为 3～8 条要点，勿编造，勿先写长文说明。",
       },
       {
         label: "1h 速报",
         hint: "最近 1 小时 · ai_hot_hourly.py",
         message:
-          "请使用 aihot Skill：生成最近 1 小时 AI 速报。先 load_skill_context(\"aihot\")，再 run_skill_script(\"aihot\", \"ai_hot_hourly.py\")，将脚本输出整理为简短 Widget 内容，勿编造。",
+          "请使用 aihot Skill：生成最近 1 小时 AI 速报。先 load_skill_context(\"aihot\")，再 run_skill_script(\"aihot\", \"ai_hot_hourly.py\")。终局有且仅有一行 JSON，content 3～8 条，勿编造，勿先写说明。",
       },
       {
         label: "今日日报",
@@ -275,13 +307,28 @@
       }
     }
 
+    function setResultContent(text, { markdown = true } = {}) {
+      const el = $("resultContent");
+      const raw = text || "";
+      if (!markdown || !window.marked || !window.DOMPurify) {
+        el.textContent = raw;
+        return;
+      }
+      el.innerHTML = DOMPurify.sanitize(
+        marked.parse(raw, { breaks: true, gfm: true })
+      );
+    }
+
     function showResult(data) {
       $("resultPanel").hidden = false;
       $("resultTitle").textContent = data.title || "(无标题)";
       const st = $("resultStatus");
       st.textContent = data.status || "?";
       st.className = "status " + (data.status === "ok" ? "ok" : "error");
-      $("resultContent").textContent = data.content || data.error_msg || "";
+      const body = data.content || data.error_msg || "";
+      setResultContent(body, {
+        markdown: data.status === "ok" && !!data.content,
+      });
       const list = $("traceList");
       list.innerHTML = "";
       (data.debug_trace || []).forEach((line) => {
@@ -321,7 +368,7 @@
       $("resultTitle").textContent = "处理中…";
       $("resultStatus").textContent = "running";
       $("resultStatus").className = "status";
-      $("resultContent").textContent = "等待 Agent 完成…";
+      setResultContent("等待 Agent 完成…", { markdown: false });
     }
 
     function parseSseBlock(block) {

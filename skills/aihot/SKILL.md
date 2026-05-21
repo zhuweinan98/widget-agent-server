@@ -23,7 +23,7 @@ description: AI HOT (aihot.virxact.com) 中文 AI 资讯查询 Skill。当用户
 
 **http_request**（与下文 curl 同路径，须完整 URL）：
 
-- 宽问题 / 24h 精选：`/api/public/items?mode=selected&since=<ISO>&take=50`
+- 宽问题 / 24h 精选：优先 `run_skill_script("aihot", "ai_hot_daily.py")`；若用 http_request，`take=15`～`20` 即可（勿一次拉 50 条再全展开）
 - 最新日报：`/api/public/daily`
 - 指定日期日报：`/api/public/daily/YYYY-MM-DD`
 - 关键词：`/api/public/items?q=OpenAI&...`
