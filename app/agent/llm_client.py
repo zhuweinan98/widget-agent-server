@@ -91,8 +91,5 @@ def get_user_profile(fields: list[str]) -> str:
 
 TOOLS = [load_skill_context, http_request, run_skill_script, get_user_profile]
 
-# Ollama 小模型往往不支持 structured output；openai/DeepSeek 用 AgentAnswer 约束终局
-if _info.get("mode") == "openai":
-    agent_graph = create_react_agent(llm, tools=TOOLS, response_format=AgentAnswer)
-else:
-    agent_graph = create_react_agent(llm, tools=TOOLS)
+# 不用 response_format：DeepSeek 会 400（This response_format type is unavailable）
+agent_graph = create_react_agent(llm, tools=TOOLS)
