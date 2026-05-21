@@ -71,6 +71,17 @@ widget-agent-server/
 
 通用：`API_KEY`（`X-API-Key`）。
 
+## 服务器部署（Docker Compose）
+
+项目根目录 `deploy.sh`：拉代码并重建容器。
+
+```bash
+chmod +x deploy.sh   # 首次
+./deploy.sh          # 默认拉 main
+```
+
+等价于手动执行 `git pull` + `docker compose up -d --build --force-recreate`（脚本会处理 `docker-compose` 旧命令名）。
+
 ## 下一步（方案 Week 2）
 
 Android 客户端 `ai-widget-app`：Retrofit + Widget + WorkManager，对接本后端。
