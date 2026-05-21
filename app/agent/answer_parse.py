@@ -7,17 +7,23 @@ from langchain_core.messages import AIMessage
 
 from app.models import AgentAnswer
 
+_HEADING_DECOR_RE = re.compile(
+    r"^\*\*(?P<core>[^*]+)\*\*(?P<rest>.*)$", re.DOTALL
+)
+
 
 def answer_from_agent_result(result: dict) -> AgentAnswer:
     """从 LangGraph 结果取终局：优先 structured_response，否则解析最后一条 AI 正文。"""
     structured = result.get("structured_response")
     if structured is not None:
         if isinstance(structured, AgentAnswer):
-            return structured
+            return finalize_agent_answer(structured)
         if isinstance(structured, dict):
-            return AgentAnswer(
-                title=str(structured.get("title", "回复")),
-                content=str(structured.get("content", "")),
+            return finalize_agent_answer(
+                AgentAnswer(
+                    title=str(structured.get("title", "回复")),
+                    content=str(structured.get("content", "")),
+                )
             )
 
     text = _last_ai_text(result.get("messages") or [])
@@ -26,9 +32,50 @@ def answer_from_agent_result(result: dict) -> AgentAnswer:
 
     parsed = _try_json_answer(text)
     if parsed:
-        return parsed
+        return finalize_agent_answer(parsed)
 
-    return _plain_text_answer(text)
+    return finalize_agent_answer(_plain_text_answer(text))
+
+
+def finalize_agent_answer(answer: AgentAnswer) -> AgentAnswer:
+    """终局数据：title 单独字段，content 不得再重复标题行。"""
+    return AgentAnswer(
+        title=answer.title,
+        content=strip_title_from_content(answer.title, answer.content),
+    )
+
+
+def _normalize_heading(text: str) -> str:
+    s = (text or "").strip()
+    m = _HEADING_DECOR_RE.match(s)
+    if m:
+        s = m.group("core") + m.group("rest")
+    s = re.sub(r"^#+\s*", "", s)
+    s = re.sub(r"\*+", "", s)
+    return s.strip()
+
+
+def content_starts_with_title(title: str, content: str) -> bool:
+    t = _normalize_heading(title)
+    if not t or not (content or "").strip():
+        return False
+    first_line = content.strip().splitlines()[0]
+    h = _normalize_heading(first_line)
+    return (
+        h == t
+        or h.startswith(t + "（")
+        or h.startswith(t + "(")
+        or h.startswith(t + " ")
+    )
+
+
+def strip_title_from_content(title: str, content: str) -> str:
+    if not content_starts_with_title(title, content):
+        return content
+    lines = content.splitlines()
+    if len(lines) <= 1:
+        return ""
+    return "\n".join(lines[1:]).strip()
 
 
 def _last_ai_text(messages: list) -> str:
@@ -60,9 +107,11 @@ def _try_json_answer(text: str) -> AgentAnswer | None:
         except json.JSONDecodeError:
             continue
         if isinstance(data, dict) and "title" in data and "content" in data:
-            return AgentAnswer(
-                title=str(data["title"]),
-                content=str(data["content"]),
+            return finalize_agent_answer(
+                AgentAnswer(
+                    title=str(data["title"]),
+                    content=str(data["content"]),
+                )
             )
     return None
 
