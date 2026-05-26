@@ -7,16 +7,28 @@
 
 ## TODO（当前）
 
-平台侧补齐 **bash / curl / jq**（与 Cursor 上跑 aihot 同类能力），Skill 尽量零改动。
-
-- [ ] 新增 `run_shell`（或等价工具）：执行 SKILL 里的 shell 命令（`UA=...`、`curl`、`jq` 管道、`date` 算 since 等）
-- [ ] 安全策略：命令前缀白名单（curl / jq / date / python3）、curl URL 主机白名单、禁止 `;` / `|` 滥用与危险子命令、超时与 stdout 上限
-- [ ] 运行环境：部署镜像或本机安装 `bash`、`curl`、`jq`
-- [ ] 验收：aihot SKILL 可去掉「Widget Agent 接入」段，按原文 curl 示例跑通（`http_request` / `run_skill_script` 可保留作备选，非必须删）
+- [ ] `run_shell` 支持 `date` / `jq`（若 SKILL 需要管道，再设计更严的白名单策略）
+- [ ] Docker 镜像确保含 `curl`、`python3`
+- [ ] 验收：aihot 全文仅通过 `http_request` + `run_shell` 跑通
 
 ---
 
 ## 提交记录
+
+### 2026-05-21 — 移除 run_skill_script，新增 run_shell
+
+**目的**：统一用通用命令执行替代 Skill 专用脚本 API；平台层无业务逻辑。
+
+**变更摘要**：
+
+- 删除 `app/agent/tool_runtime.py`、`run_skill_script` Tool
+- 新增 `app/agent/shell_runtime.py` + Tool `run_shell`（白名单 `curl` / `python3`）
+- `python3` 仅允许 `skills/*/scripts/*.py`；`curl` URL 走 `HTTP_ALLOWLIST_HOSTS`
+- 更新 aihot / fund-tracker SKILL 与测试页预设
+
+**fund-tracker 用法**：`run_shell('python3 skills/fund-tracker/scripts/fund_report.py 000979 019004')`
+
+---
 
 ### 2026-05-21 — Integrate aihot skill, http_request tool, and test UI presets
 

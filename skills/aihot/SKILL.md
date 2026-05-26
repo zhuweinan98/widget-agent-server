@@ -11,29 +11,30 @@ description: AI HOT (aihot.virxact.com) 中文 AI 资讯查询 Skill。当用户
 
 ## Widget Agent 接入（本后端必读）
 
-无 Bash/curl/jq 命令行；用下列**平台工具**等价执行下文示例：
+无 Bash 终端；用下列**平台工具**等价执行下文示例：
 
 | Skill 里写的 | Widget 工具 |
 |---|---|
-| `curl -sH "User-Agent: $UA" "https://aihot.virxact.com/..."` | `http_request(url="https://aihot.virxact.com/...")`（已自动带浏览器 UA） |
+| `curl -sH "User-Agent: $UA" "https://aihot.virxact.com/..."` | 优先 `http_request(url="https://aihot.virxact.com/...")`（已自动带浏览器 UA）；或 `run_shell` 原样 curl |
 | `... \| jq '...'` | 读取 `http_request` 返回的 JSON，由你在上下文中筛选字段 |
-| `python3 scripts/...` | `run_skill_script("aihot", "ai_hot_daily.py")` 等（只传文件名） |
+| `python3 scripts/ai_hot_daily.py` 等 | `run_shell('python3 skills/aihot/scripts/ai_hot_daily.py')` |
 
-推荐流程：`load_skill_context("aihot")` → 按路由表选 **http_request**（与 curl 同 URL）或 **run_skill_script**（快捷脚本）→ 整理终局 JSON。
+推荐流程：`load_skill_context("aihot")` → **http_request** 或 **run_shell** → 整理终局 JSON。
 
 **http_request**（与下文 curl 同路径，须完整 URL）：
 
-- 宽问题 / 24h 精选：优先 `run_skill_script("aihot", "ai_hot_daily.py")`；若用 http_request，`take=15`～`20` 即可（勿一次拉 50 条再全展开）
+- 宽问题 / 24h 精选：`/api/public/items?mode=selected&since=<ISO8601 约24h前>&take=15`～`20`
+- 最近 1 小时：`since=<约1h前>`，`take=15`～`20`
 - 最新日报：`/api/public/daily`
 - 指定日期日报：`/api/public/daily/YYYY-MM-DD`
 - 关键词：`/api/public/items?q=OpenAI&...`
 
-**run_skill_script**（已打包 curl，stdout 为 Markdown 简报，可直接作 content）：
+**run_shell**（可选，脚本 stdout 已是 Markdown 简报时可作 content）：
 
-| 用户意图 | 脚本 |
+| 用户意图 | command |
 |---|---|
-| 默认：今天 AI 圈 / 过去 24 小时 | `ai_hot_daily.py` |
-| 最近 1 小时速报 | `ai_hot_hourly.py` |
+| 过去 24 小时打包简报 | `python3 skills/aihot/scripts/ai_hot_daily.py` |
+| 最近 1 小时 | `python3 skills/aihot/scripts/ai_hot_hourly.py` |
 
 勿编造未出现在工具返回中的条目。下文 curl/jq 章节语义不变，执行时映射到上表工具。
 

@@ -9,7 +9,7 @@ from langgraph.prebuilt import create_react_agent
 from app.agent.llm_config import get_chat_model_client_info
 from app.agent.registry import SkillRegistry
 from app.agent.http_runtime import HttpRuntime
-from app.agent.tool_runtime import ToolRuntime
+from app.agent.shell_runtime import ShellRuntime
 from app.context import current_store, current_trace, current_user_id
 from app.models import AgentAnswer
 
@@ -40,17 +40,24 @@ def load_skill_context(skill_name: str) -> str:
 
 
 @tool
-def run_skill_script(skill_name: str, script: str) -> str:
+def run_shell(command: str) -> str:
     """
-    执行指定 Skill 下 scripts/ 目录中的某个 Python 脚本，返回 stdout。
-    LLM 通过 load_skill_context 读取 SKILL.md 后，得知有哪些脚本可以调，再调用此工具执行。
+    执行一条受白名单约束的 shell 命令，返回 stdout。
+    用于替代 Skill 文档中的 curl / python3 scripts/... 示例。
+
+    允许：
+    - curl：URL 主机须在 HTTP_ALLOWLIST_HOSTS 内（默认 aihot.virxact.com）
+    - python3：仅 skills/*/scripts/*.py，可加安全字符参数
+
+    禁止管道、重定向、分号、后台符等。
 
     Args:
-        skill_name: Skill 名称，如 'aihot'
-        script: 脚本文件名，如 'ai_hot_daily.py'（只传文件名，不含路径分隔符）
+        command: 完整命令，如
+            'curl -sH "User-Agent: Mozilla/5.0 ..." "https://aihot.virxact.com/api/public/daily"'
+            'python3 skills/fund-tracker/scripts/fund_report.py 000979 019004'
     """
     trace = current_trace.get()
-    return ToolRuntime.execute(skill_name, script, trace=trace)
+    return ShellRuntime.run(command, trace=trace)
 
 
 @tool
@@ -89,7 +96,7 @@ def get_user_profile(fields: list[str]) -> str:
     return json.dumps(result, ensure_ascii=False)
 
 
-TOOLS = [load_skill_context, http_request, run_skill_script, get_user_profile]
+TOOLS = [load_skill_context, http_request, run_shell, get_user_profile]
 
 # 不用 response_format：DeepSeek 会 400（This response_format type is unavailable）
 agent_graph = create_react_agent(llm, tools=TOOLS)

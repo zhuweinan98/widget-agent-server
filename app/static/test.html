@@ -144,6 +144,9 @@
     <label for="userId">user_id</label>
     <input id="userId" type="text" value="u1" />
 
+    <label class="section-label">基金加权（fund-tracker Skill）</label>
+    <div class="chips" id="fundPresets"></div>
+
     <label class="section-label">AI HOT 快捷（aihot Skill）</label>
     <div class="chips" id="aihotPresets"></div>
     <div class="row">
@@ -192,18 +195,33 @@
     const $ = (id) => document.getElementById(id);
     const storageKey = "widget_agent_test";
 
+    const FUND_PRESETS = [
+      {
+        label: "000979+019004",
+        hint: "仅代码 · 组合等权",
+        message:
+          '请使用 fund-tracker Skill：基金 000979,019004，按最新重仓加权估算今日涨跌。先 load_skill_context("fund-tracker")，再 run_shell(\'python3 skills/fund-tracker/scripts/fund_report.py 000979 019004\')。禁止 get_user_profile。终局有且仅有一行 JSON（title+content），content 为 3～8 条要点，数字必须来自命令输出，勿编造。',
+      },
+      {
+        label: "10万+5万加权",
+        hint: "000979 10万 · 019004 5万 · 按持有金额组合加权",
+        message:
+          '请使用 fund-tracker Skill：基金 000979 持有 10 万元、019004 持有 5 万元，估算今日涨跌及按持有金额加权的组合收益。先 load_skill_context("fund-tracker")，再 run_shell(\'python3 skills/fund-tracker/scripts/fund_report.py 000979_100000 019004_50000\')。禁止 get_user_profile。终局 JSON，数字仅来自脚本输出。',
+      },
+    ];
+
     const AIHOT_PRESETS = [
       {
         label: "24h 精选",
         hint: "过去 24 小时 · ai_hot_daily.py",
         message:
-          "请使用 aihot Skill：查询过去 24 小时 AI 圈精选大新闻。先 load_skill_context(\"aihot\")，再 run_skill_script(\"aihot\", \"ai_hot_daily.py\")。终局有且仅有一行 JSON（title+content），content 为 3～8 条要点，勿编造，勿先写长文说明。",
+          "请使用 aihot Skill：查询过去 24 小时 AI 圈精选大新闻。先 load_skill_context(\"aihot\")，再 http_request 拉取 mode=selected&since=约24小时前&take=20，或 run_shell('python3 skills/aihot/scripts/ai_hot_daily.py')。终局有且仅有一行 JSON（title+content），content 为 3～8 条要点，勿编造，勿先写长文说明。",
       },
       {
         label: "1h 速报",
         hint: "最近 1 小时 · ai_hot_hourly.py",
         message:
-          "请使用 aihot Skill：生成最近 1 小时 AI 速报。先 load_skill_context(\"aihot\")，再 run_skill_script(\"aihot\", \"ai_hot_hourly.py\")。终局有且仅有一行 JSON，content 3～8 条，勿编造，勿先写说明。",
+          "请使用 aihot Skill：生成最近 1 小时 AI 速报。先 load_skill_context(\"aihot\")，再 http_request 拉取 since=约1小时前&take=20，或 run_shell('python3 skills/aihot/scripts/ai_hot_hourly.py')。终局有且仅有一行 JSON，content 3～8 条，勿编造，勿先写说明。",
       },
       {
         label: "今日日报",
@@ -232,6 +250,20 @@
     function setMessage(text) {
       $("message").value = text;
       $("message").focus();
+    }
+
+    function initFundPresets() {
+      const box = $("fundPresets");
+      box.innerHTML = "";
+      FUND_PRESETS.forEach((p) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.textContent = p.label;
+        b.title = p.hint;
+        b.onclick = () => setMessage(p.message);
+        box.appendChild(b);
+      });
     }
 
     function initAihotPresets() {
@@ -483,6 +515,7 @@
     });
 
     loadPrefs();
+    initFundPresets();
     initAihotPresets();
     loadSkills();
   </script>

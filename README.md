@@ -26,7 +26,7 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 启动服务后打开：**http://127.0.0.1:8000/test**
 
-测试页已默认 `local-dev-key`（与 `.env` 中 `API_KEY` 一致）。**AI HOT 快捷**：24h 精选、1h 速报、今日日报、指定日期日报；点按钮会填入带 `run_skill_script` / `http_request` 提示的 message，再点「发送」即可。
+测试页已默认 `local-dev-key`（与 `.env` 中 `API_KEY` 一致）。**基金加权**：`000979+019004` 快捷按钮；**AI HOT 快捷**：24h 精选、1h 速报、今日日报、指定日期日报；点按钮会填入带 `run_shell` / `http_request` 提示的 message，再点「发送」即可。
 
 ### 调用示例（curl）
 
@@ -38,6 +38,12 @@ curl -s http://127.0.0.1:8000/api/v1/agent/chat \
   -H "Content-Type: application/json" \
   -H "X-API-Key: local-dev-key" \
   -d '{"user_id":"u1","message":"今天 AI 圈有什么大事？"}'
+
+# 基金重仓加权（fund-tracker，基金号写在 message 里）
+curl -s http://127.0.0.1:8000/api/v1/agent/chat \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: local-dev-key" \
+  -d '{"user_id":"u1","message":"基金 000979,019004，按重仓加权估算今日涨跌。使用 fund-tracker Skill。"}'
 ```
 
 ## 架构要点
@@ -45,7 +51,7 @@ curl -s http://127.0.0.1:8000/api/v1/agent/chat \
 | 概念 | 说明 |
 |------|------|
 | **Skill** | `skills/*/SKILL.md` 知识包，启动时 `SkillRegistry.scan()` |
-| **Tool** | `load_skill_context` / `http_request` / `run_skill_script` / `get_user_profile` |
+| **Tool** | `load_skill_context` / `http_request` / `run_shell` / `get_user_profile` |
 | **Agent** | `create_react_agent` + `AgentAnswer` 结构化终局输出 |
 | **Trace** | 统一经 `RequestTrace.emit`，写入 `debug_trace` 与日志 |
 
@@ -54,7 +60,7 @@ curl -s http://127.0.0.1:8000/api/v1/agent/chat \
 ```
 widget-agent-server/
 ├── app/                 # FastAPI + Agent 引擎
-├── skills/              # Skill 目录（aihot、daily-quote 等）
+├── skills/              # Skill 目录（aihot、fund-tracker 等）
 ├── data/                # SQLite（自动创建）
 ├── requirements.txt
 └── .env.example
