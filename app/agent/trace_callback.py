@@ -10,7 +10,8 @@ class TraceCallback(BaseCallbackHandler):
         self.trace = trace
 
     def on_llm_start(self, serialized, messages, **kwargs) -> None:
-        self.trace.emit("[llm] 开始推理")
+        n = len(messages) if messages is not None else 0
+        self.trace.emit(f"[llm] 开始推理 | context_messages≈{n}")
 
     def on_tool_start(self, tool, input_str, **kwargs) -> None:
         name = tool.get("name", "unknown") if isinstance(tool, dict) else str(tool)

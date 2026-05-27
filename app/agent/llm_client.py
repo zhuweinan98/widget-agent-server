@@ -98,5 +98,7 @@ def get_user_profile(fields: list[str]) -> str:
 
 TOOLS = [load_skill_context, http_request, run_shell, get_user_profile]
 
-# 不用 response_format：DeepSeek 会 400（This response_format type is unavailable）
-agent_graph = create_react_agent(llm, tools=TOOLS)
+
+def build_agent_graph(checkpointer) -> object:
+    """不用 response_format：DeepSeek 会 400（This response_format type is unavailable）。"""
+    return create_react_agent(llm, tools=TOOLS, checkpointer=checkpointer)

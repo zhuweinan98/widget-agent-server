@@ -4,8 +4,10 @@ AI 桌面任务平台后端（技术方案 v11.0 MVP）：以 **LangGraph ReAct 
 
 ## 功能
 
-- `POST /api/v1/agent/chat` — 统一对话入口（实时 / 预设 / Widget 定时共用）
-- `POST /api/v1/agent/chat/stream` — SSE 调试 Trace + 终局 `WidgetResult`
+- `POST /api/v1/widget/run` — Widget / 定时 / 一键任务（无会话，每次新 thread）
+- `POST /api/v1/chat` — 多轮聊天（`session_id` + LangGraph Checkpointer）
+- `GET /api/v1/chat/sessions` / `GET .../messages` / `DELETE .../sessions/{id}` — 会话同步（见 `docs/APP_SYNC.md`）
+- `POST /api/v1/chat/stream`、`/widget/run/stream` — SSE Trace + 终局
 - `GET /api/v1/skills` — Skill 元数据（name + description）
 - `GET/PUT/PATCH /api/v1/user/profile` — 用户文档
 
@@ -34,13 +36,13 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 curl -s http://127.0.0.1:8000/api/v1/skills \
   -H "X-API-Key: local-dev-key"
 
-curl -s http://127.0.0.1:8000/api/v1/agent/chat \
+curl -s http://127.0.0.1:8000/api/v1/widget/run \
   -H "Content-Type: application/json" \
   -H "X-API-Key: local-dev-key" \
   -d '{"user_id":"u1","message":"今天 AI 圈有什么大事？"}'
 
 # 基金重仓加权（fund-tracker，基金号写在 message 里）
-curl -s http://127.0.0.1:8000/api/v1/agent/chat \
+curl -s http://127.0.0.1:8000/api/v1/widget/run \
   -H "Content-Type: application/json" \
   -H "X-API-Key: local-dev-key" \
   -d '{"user_id":"u1","message":"基金 000979,019004，按重仓加权估算今日涨跌。使用 fund-tracker Skill。"}'

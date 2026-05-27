@@ -15,4 +15,7 @@ if not SKILLS_DIR.is_absolute():
     SKILLS_DIR = PROJECT_ROOT / SKILLS_DIR
 
 SQLITE_PATH = os.getenv("SQLITE_PATH", str(PROJECT_ROOT / "data" / "widget_agent.db"))
+CHECKPOINT_SQLITE_PATH = os.getenv(
+    "CHECKPOINT_SQLITE_PATH", str(PROJECT_ROOT / "data" / "checkpoints.db")
+)
 API_KEY = os.getenv("API_KEY", "").strip()

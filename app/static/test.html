@@ -129,7 +129,7 @@
 <body>
   <div class="wrap">
     <h1>Widget Agent 测试页</h1>
-    <p class="sub">本地调试 <code>POST /api/v1/agent/chat</code>，无需 curl。先启动 <code>uvicorn app.main:app --reload</code></p>
+    <p class="sub">本地调试 <code>POST /api/v1/widget/run</code>（Widget 单次任务）。先启动 <code>uvicorn app.main:app --reload</code></p>
 
     <div class="row">
       <div>
@@ -167,7 +167,7 @@
 
     <label class="check">
       <input type="checkbox" id="useStream" />
-      使用 SSE 流式（/agent/chat/stream，边跑边看 Trace）
+      使用 SSE 流式（/widget/run/stream，边跑边看 Trace）
     </label>
 
     <div class="actions">
@@ -377,7 +377,7 @@
       };
       if (!body.message) throw new Error("message 不能为空");
 
-      const res = await fetch(apiBase() + "/api/v1/agent/chat", {
+      const res = await fetch(apiBase() + "/api/v1/widget/run", {
         method: "POST",
         headers: headers(),
         body: JSON.stringify(body),
@@ -423,7 +423,7 @@
       $("traceList").innerHTML = "";
       $("resultPanel").hidden = false;
 
-      const res = await fetch(apiBase() + "/api/v1/agent/chat/stream", {
+      const res = await fetch(apiBase() + "/api/v1/widget/run/stream", {
         method: "POST",
         headers: headers(),
         body: JSON.stringify(body),
