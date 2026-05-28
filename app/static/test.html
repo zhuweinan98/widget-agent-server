@@ -353,7 +353,12 @@
 
     function showResult(data) {
       $("resultPanel").hidden = false;
-      $("resultTitle").textContent = data.title || "(无标题)";
+      let meta = "";
+      if (data.template) meta += `template=${data.template}`;
+      if (data.items && data.items.length) meta += ` items=${data.items.length}`;
+      if (data.headline) meta += ` headline`;
+      $("resultTitle").textContent =
+        (data.title || "(无标题)") + (meta ? ` · ${meta}` : "");
       const st = $("resultStatus");
       st.textContent = data.status || "?";
       st.className = "status " + (data.status === "ok" ? "ok" : "error");

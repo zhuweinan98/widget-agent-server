@@ -22,8 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from app.agent.checkpoint import set_checkpointer
-from app.agent.engine import AgentEngine
-from app.agent.llm_client import build_agent_graph
+from app.agent.engine import create_agent_engine
 from app.agent.llm_config import get_chat_model_client_info
 from app.agent.registry import SkillRegistry
 from app.api.controllers import agent_controller
@@ -55,8 +54,7 @@ async def lifespan(app: FastAPI):
         await cp.setup()
         set_checkpointer(cp)
         _startup_log.info("Checkpointer 已就绪")
-        graph = build_agent_graph(cp)
-        engine = AgentEngine(store, graph, cp)
+        engine = create_agent_engine(store, cp)
         SkillRegistry.scan()
         n_skills = len(SkillRegistry.all())
         _startup_log.info("SkillRegistry 已扫描: %d 个 Skill", n_skills)

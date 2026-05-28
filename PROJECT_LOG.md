@@ -15,6 +15,17 @@
 
 ## 提交记录
 
+### 2026-05-28 — 两阶段终局 + render_card（Widget 三布局）
+
+**目的**：与 App 结构化 Widget 对齐；终局改 FC，不再解析自然语言 JSON。
+
+**摘要**：
+
+- 阶段 1：ReAct 取数（`build_agent_graph`）→ `build_phase1_context` 拼 transcript
+- 阶段 2：仅 `render_card`（`build_final_graph`）；Widget：`list_card` / `icon_title` / `image_card`；Chat：`chat_text`（HTTP 仍只返回 title+content）
+- 删除 `answer_parse.py`；`WidgetResult` 扩展 template/items/headline 等；校验在 `render_card.py`
+- 协议说明见 `README.md`「Widget 响应字段」
+
 ### 2026-05-21 — 移除 run_skill_script，新增 run_shell
 
 **目的**：统一用通用命令执行替代 Skill 专用脚本 API；平台层无业务逻辑。

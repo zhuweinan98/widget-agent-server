@@ -11,7 +11,6 @@ from app.agent.registry import SkillRegistry
 from app.agent.http_runtime import HttpRuntime
 from app.agent.shell_runtime import ShellRuntime
 from app.context import current_store, current_trace, current_user_id
-from app.models import AgentAnswer
 
 _info = get_chat_model_client_info()
 
@@ -96,9 +95,45 @@ def get_user_profile(fields: list[str]) -> str:
     return json.dumps(result, ensure_ascii=False)
 
 
-TOOLS = [load_skill_context, http_request, run_shell, get_user_profile]
+PHASE1_TOOLS = [
+    load_skill_context,
+    http_request,
+    run_shell,
+    get_user_profile,
+]
+
+
+def build_phase1_system_prompt() -> str:
+    system_parts: list[str] = [
+        "你是桌面任务助手（阶段1：调研取数）。通过 Skill 知识库与下列工具收集事实数据。",
+        "本阶段只负责调研，终局卡片由后续阶段生成；不要调用 render_card，不要输出 Widget JSON。",
+        "",
+        "## 可用工具：",
+        "- load_skill_context(skill_name)：加载 SKILL.md 操作说明",
+        "- http_request(url)：GET 公开 API，替代 Skill 中的 curl（host 白名单，已带 UA）",
+        "- run_shell(command)：执行白名单内 curl / python3（见 SKILL，替代 bash 与 scripts 调用）",
+        "- get_user_profile(fields)：读取用户配置",
+        "",
+        "## 可用 Skills：",
+    ]
+    for s in SkillRegistry.all():
+        scripts = "（含脚本）" if SkillRegistry.has_scripts(s.name) else ""
+        system_parts.append(f"- {s.name}{scripts}: {s.description}")
+    system_parts.extend(
+        [
+            "",
+            "## 约束：",
+            "- 凡需要实时数据或用户私有数据的任务，必须先调用工具获取，禁止凭记忆或猜测回答",
+            "- 不要编造 Skill、URL 或脚本不存在的内容",
+            "- 若 Skill 写明 curl，改用 http_request(完整 URL)；JSON 由你解析（无需 jq 命令）",
+            "- Skill 中的 curl 用 http_request 或 run_shell(curl …)；python3 scripts/… 用 run_shell",
+            "- 不确定时先 load_skill_context",
+            "- 调研结束后用简明文字归纳关键事实（含数字、名称、时间）；禁止输出终局 JSON 或 Markdown 卡片",
+        ]
+    )
+    return "\n".join(system_parts)
 
 
 def build_agent_graph(checkpointer) -> object:
-    """不用 response_format：DeepSeek 会 400（This response_format type is unavailable）。"""
-    return create_react_agent(llm, tools=TOOLS, checkpointer=checkpointer)
+    """阶段 1：ReAct 取数，无 render_card。"""
+    return create_react_agent(llm, tools=PHASE1_TOOLS, checkpointer=checkpointer)

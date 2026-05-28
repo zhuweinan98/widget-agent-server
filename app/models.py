@@ -3,19 +3,25 @@ from __future__ import annotations
 from pydantic import BaseModel, Field, field_validator
 
 
+class WidgetListItem(BaseModel):
+    title: str = ""
+    value: str = ""
+    icon: str = ""
+
+
 class WidgetResult(BaseModel):
-    title: str
-    content: str
+    title: str = ""
+    content: str = ""
+    template: str = ""
+    items: list[WidgetListItem] = Field(default_factory=list)
+    headline: str = ""
+    subtitle: str = ""
+    image_url: str = ""
     status: str = "ok"
     error_msg: str = ""
     can_follow_up: bool = True
-    updated_at: str
+    updated_at: str = ""
     debug_trace: list[str] = Field(default_factory=list)
-
-
-class AgentAnswer(BaseModel):
-    title: str
-    content: str
 
 
 class ChatRequest(BaseModel):
