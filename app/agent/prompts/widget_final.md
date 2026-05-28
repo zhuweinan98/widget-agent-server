@@ -32,5 +32,7 @@
 
 1. `title` = 小组件**顶栏**短标题（≤28 字）；`image_card` 正文大标题用 `headline`，二者分开
 2. `content` = **必填**，完整 Markdown，供 App「原文」Tab；Widget 行不解析 Markdown
+   - 调研记录里若有条目带 `url`，须在 `content` 中为对应条目附上链接（推荐 `[标题](url)` 或单独一行裸链）；**禁止编造**调研记录中不存在的 URL
+   - 与 `items` 对应的多条资讯：每条至少含标题/摘要 + 来源链接
 3. 列表类 `items` 最多 5 条；不要 `items[].subtitle`
 4. 禁止 "need more steps"；只通过 `render_card` 终局

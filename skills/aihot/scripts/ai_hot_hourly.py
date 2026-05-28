@@ -79,6 +79,7 @@ def format_news(items):
     for item in important_items:
         title = item.get("title", "")
         summary = item.get("summary", "")
+        url = item.get("url", "")
         
         if len(summary) > 60:
             summary = summary[:60] + "..."
@@ -86,6 +87,8 @@ def format_news(items):
         lines.append(f"• {title}")
         if summary:
             lines.append(f"  {summary}")
+        if url:
+            lines.append(f"  {url}")
         lines.append("")
     
     return "\n".join(lines)

@@ -128,7 +128,7 @@ def build_phase1_system_prompt() -> str:
             "- 若 Skill 写明 curl，改用 http_request(完整 URL)；JSON 由你解析（无需 jq 命令）",
             "- Skill 中的 curl 用 http_request 或 run_shell(curl …)；python3 scripts/… 用 run_shell",
             "- 不确定时先 load_skill_context",
-            "- 调研结束后用简明文字归纳关键事实（含数字、名称、时间）；禁止输出终局 JSON 或 Markdown 卡片",
+            "- 调研结束后用简明文字归纳关键事实（含数字、名称、时间）；资讯/条目类须逐条保留工具返回的 url，供阶段2写入 content；禁止输出终局 JSON 或 Markdown 卡片",
         ]
     )
     return "\n".join(system_parts)
