@@ -54,6 +54,8 @@
     .chip:hover { border-color: var(--accent); }
     .chip.aihot { border-color: #6366f1; background: rgba(99, 102, 241, 0.12); }
     .chip.aihot:hover { border-color: #818cf8; }
+    .chip.med { border-color: #10b981; background: rgba(16, 185, 129, 0.12); }
+    .chip.med:hover { border-color: #34d399; }
     .section-label { margin-top: 4px; }
     .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
     button {
@@ -147,6 +149,9 @@
     <label class="section-label">基金加权（fund-tracker Skill）</label>
     <div class="chips" id="fundPresets"></div>
 
+    <label class="section-label">医学新闻（med-news Skill）</label>
+    <div class="chips" id="medPresets"></div>
+
     <label class="section-label">AI HOT 快捷（aihot Skill）</label>
     <div class="chips" id="aihotPresets"></div>
     <div class="row">
@@ -210,6 +215,21 @@
       },
     ];
 
+    const MED_PRESETS = [
+      {
+        label: "今日医学圈",
+        hint: "med_news_fetch.py 双源速报",
+        message:
+          '请使用 med-news Skill：今天医学圈有什么新闻。先 load_skill_context("med-news")，再 run_shell(\'python3 skills/med-news/scripts/med_news_fetch.py\')。终局 content 须来自脚本 stdout，逐条保留医脉通链接，勿编造，勿用 aihot。',
+      },
+      {
+        label: "肿瘤",
+        hint: "--dept 肿瘤",
+        message:
+          '请使用 med-news Skill：今天肿瘤相关医学新闻。先 load_skill_context("med-news")，再 run_shell(\'python3 skills/med-news/scripts/med_news_fetch.py --dept 肿瘤\')。content 来自脚本输出，勿编造。',
+      },
+    ];
+
     const AIHOT_PRESETS = [
       {
         label: "24h 精选",
@@ -259,6 +279,20 @@
         const b = document.createElement("button");
         b.type = "button";
         b.className = "chip";
+        b.textContent = p.label;
+        b.title = p.hint;
+        b.onclick = () => setMessage(p.message);
+        box.appendChild(b);
+      });
+    }
+
+    function initMedPresets() {
+      const box = $("medPresets");
+      box.innerHTML = "";
+      MED_PRESETS.forEach((p) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip med";
         b.textContent = p.label;
         b.title = p.hint;
         b.onclick = () => setMessage(p.message);
@@ -521,6 +555,7 @@
 
     loadPrefs();
     initFundPresets();
+    initMedPresets();
     initAihotPresets();
     loadSkills();
   </script>
